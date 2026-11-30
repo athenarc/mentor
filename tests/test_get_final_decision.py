@@ -94,6 +94,28 @@ class GetFinalDecisionToolTests(unittest.TestCase):
         )
         self.assertEqual(get_final_decision(payload), "UNCLEAR")
 
+    def test_tool_accepts_python_str_list_with_apostrophes(self):
+        # Agents sometimes pass str(criteria) instead of json.dumps(criteria).
+        criteria = [
+            {
+                "id": "IC1",
+                "label": "MET",
+                "rationale": "Down's syndrome; doesn't omit adults.",
+            },
+            _ec("EC1", "NOT_TRIGGERED"),
+        ]
+        self.assertEqual(get_final_decision(str(criteria)), "INCLUDE")
+
+    def test_tool_accepts_native_list(self):
+        self.assertEqual(
+            get_final_decision([_ic("IC1", "MET"), _ec("EC1", "NOT_TRIGGERED")]),
+            "INCLUDE",
+        )
+
+    def test_tool_rejects_invalid_payload(self):
+        with self.assertRaises(ValueError):
+            get_final_decision("not-json-and-not-a-literal")
+
 
 if __name__ == "__main__":
     unittest.main()
