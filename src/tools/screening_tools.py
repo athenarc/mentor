@@ -7,6 +7,7 @@ apply deterministic final-decision rules from per-criterion labels.
 
 from __future__ import annotations
 
+import ast
 import json
 from typing import Any, Literal
 
@@ -209,6 +210,28 @@ def format_screening_tasks(candidates_json: Any) -> str:
     return "\n".join(lines)
 
 
+def _parse_criteria_payload(criteria_json: Any) -> Any:
+    """Parse criterion assessments from JSON, a native object, or a Python literal."""
+    if isinstance(criteria_json, (list, dict)):
+        return criteria_json
+    if not isinstance(criteria_json, str):
+        raise ValueError(
+            "criteria_json must be a JSON string, list, or dict; "
+            f"got {type(criteria_json).__name__}."
+        )
+
+    try:
+        return json.loads(criteria_json)
+    except json.JSONDecodeError as json_exc:
+        try:
+            parsed = ast.literal_eval(criteria_json)
+        except (ValueError, SyntaxError):
+            raise ValueError("criteria_json must be valid JSON.") from json_exc
+        if not isinstance(parsed, (list, dict)):
+            raise ValueError("criteria_json must be valid JSON.") from json_exc
+        return parsed
+
+
 @tool
 def get_final_decision(criteria_json: str) -> str:
     """
@@ -218,19 +241,18 @@ def get_final_decision(criteria_json: str) -> str:
     label. Do not invent or override this tool's result.
 
     Args:
-        criteria_json: JSON array of criterion assessments. Each object must
-            include ``id`` (e.g. IC1, EC1) and ``label``. Inclusion labels:
-            MET, NOT_MET, UNCLEAR. Exclusion labels: TRIGGERED,
-            NOT_TRIGGERED, UNCLEAR. Optional ``type``/``kind`` may be
-            ``inclusion`` or ``exclusion``; otherwise IC*/EC* ids are used.
+        criteria_json: JSON array of criterion assessments (preferred:
+            ``json.dumps(...)``). A native list/dict or a Python ``str(list)``
+            literal is also accepted. Each object must include ``id``
+            (e.g. IC1, EC1) and ``label``. Inclusion labels: MET, NOT_MET,
+            UNCLEAR. Exclusion labels: TRIGGERED, NOT_TRIGGERED, UNCLEAR.
+            Optional ``type``/``kind`` may be ``inclusion`` or ``exclusion``;
+            otherwise IC*/EC* ids are used.
 
     Returns:
         Exactly one of: INCLUDE, EXCLUDE, UNCLEAR.
     """
-    try:
-        criteria = json.loads(criteria_json)
-    except json.JSONDecodeError as exc:
-        raise ValueError("criteria_json must be valid JSON.") from exc
+    criteria = _parse_criteria_payload(criteria_json)
     if isinstance(criteria, dict) and "criteria" in criteria:
         criteria = criteria["criteria"]
     return compute_final_decision(criteria)
