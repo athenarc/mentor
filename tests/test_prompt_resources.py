@@ -44,6 +44,9 @@ def test_gatekeeper_prompt_is_batch_agnostic() -> None:
     assert "format_screening_tasks" in text
     assert "final_answer(json.dumps(" in text
     assert "Include every study in the batch exactly once" in text
+    assert "Absence of mention is not evidence" in text
+    assert "Treat UNCLEAR on a criterion as a last resort" not in text
+    assert "Do not speculate beyond the text" in text
 
 
 def test_orchestrator_uses_managed_gatekeeper_batches() -> None:
