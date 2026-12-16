@@ -10,6 +10,7 @@ from mentor.tools.screening_loop import (
     append_screening_batch,
     get_screening_response_json,
     make_get_screening_batches_tool,
+    make_screening_tools,
     validate_screening_artifacts,
 )
 from mentor.tools.screening_persistence import (
@@ -223,6 +224,30 @@ class GetScreeningBatchesToolTests(unittest.TestCase):
             payload = json.loads(get_screening_response_json(tmpdir))
             self.assertEqual(payload["n_total"], 2)
             self.assertEqual(payload["n_included"], 2)
+
+
+class BoundScreeningToolsTests(unittest.TestCase):
+    def test_bound_tools_ignore_caller_path_and_write_to_fixed_dir(self):
+        _load_three_studies()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tools = {t.name: t for t in make_screening_tools(output_dir=tmpdir, batch_size=None)}
+            batches = json.loads(tools["get_screening_batches"].forward())
+            self.assertEqual(batches[0]["indices"], [1, 2, 3])
+            msg = tools["append_screening_batch"].forward(
+                _decision_payload([1, 2, 3]),
+                json.dumps([1, 2, 3]),
+            )
+            self.assertIn(tmpdir, msg)
+            self.assertIn("3/3", tools["validate_screening_artifacts"].forward())
+            payload = json.loads(tools["get_screening_response_json"].forward())
+            self.assertEqual(payload["n_total"], 3)
+            summary = tools["format_screening_progress_summary"].forward("Demo")
+            self.assertIn("Demo", summary)
+            self.assertEqual(len(read_existing_decisions(tmpdir)), 3)
+
+    def test_bound_get_batches_has_no_output_dir_input(self):
+        tool = make_get_screening_batches_tool(batch_size=1, output_dir="/tmp/fixed")
+        self.assertEqual(tool.inputs, {})
 
 
 if __name__ == "__main__":

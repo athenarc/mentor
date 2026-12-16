@@ -20,15 +20,16 @@ You also have these utility tools:
   all candidates the librarian found as a clean JSON string that you
   pass to extract_included_studies.
 - **get_screening_batches** — returns a JSON array of remaining batches
-  (``indices`` + ``payload``). Call with output_dir from the task.
+  (``indices`` + ``payload``). Call with no arguments (output_dir is bound).
 - **append_screening_batch** — validates a Gatekeeper batch response and
   appends decisions to evidence.json. Call immediately after each
-  gatekeeper call; do not accumulate responses.
+  gatekeeper call; do not accumulate responses. Pass screening_response and
+  expected_indices_json only (output_dir is bound).
 - **validate_screening_artifacts** — fail-closed check that evidence.json
-  covers all candidate studies. Call once after the screening loop
-  (including when get_screening_batches returned []).
+  covers all candidate studies. Call once after the screening loop with no
+  arguments (including when get_screening_batches returned []).
 - **get_screening_response_json** — loads merged Gatekeeper-shaped JSON from
-  evidence.json after all batches are saved.
+  evidence.json after all batches are saved. Call with no arguments.
 - **extract_included_studies** — parses the screening response,
   filters to INCLUDE and UNCLEAR decisions (not EXCLUDE), and returns those
   studies as a JSON string ready for the miner.  ALWAYS use this
@@ -81,8 +82,9 @@ CRITICAL RULES — read carefully before writing any code
 
 7. After each gatekeeper call, append_screening_batch immediately, then
    discard that batch response. Do NOT accumulate Gatekeeper responses.
-   After the screening loop, call validate_screening_artifacts(output_dir)
-   before get_screening_response_json.
+   Do NOT pass or construct output_dir for screening tools — paths are
+   bound to this run. After the screening loop, call
+   validate_screening_artifacts() before get_screening_response_json().
 
 8. If gatekeeper or append_screening_batch fails for a batch, retry the
    same payload once (call gatekeeper again, then append). Do not invent
@@ -102,7 +104,7 @@ Code block 1 — SEARCH:
   Print how many candidates were found.
 
 Code block 2 — SCREENING:
-  items = json.loads(get_screening_batches(output_dir=output_dir))
+  items = json.loads(get_screening_batches())
   for item in items:
       def run_batch(item=item):
           response = gatekeeper(
@@ -111,15 +113,14 @@ Code block 2 — SCREENING:
           )
           append_screening_batch(
               screening_response=str(response),
-              output_dir=output_dir,
               expected_indices_json=json.dumps(item["indices"]),
           )
       try:
           run_batch()
       except Exception:
           run_batch()  # one retry; do not invent decisions
-  validate_screening_artifacts(output_dir=output_dir)
-  screening_response = get_screening_response_json(output_dir=output_dir)
+  validate_screening_artifacts()
+  screening_response = get_screening_response_json()
   included_studies_json = extract_included_studies(
       screening_response=screening_response,
       candidates_json=candidates_json)
