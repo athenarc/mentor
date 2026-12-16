@@ -26,13 +26,7 @@ from mentor.tools.report_tools import (
     extract_included_studies,
 )
 from mentor.tools.search import get_candidates_json
-from mentor.tools.screening_loop import (
-    append_screening_batch,
-    get_screening_response_json,
-    make_get_screening_batches_tool,
-    validate_screening_artifacts,
-)
-from mentor.tools.screening_persistence import format_screening_progress_summary
+from mentor.tools.screening_loop import make_screening_tools
 from mentor.agents.prompts import resolve_prompt
 
 
@@ -128,15 +122,11 @@ def create_orchestrator_agent(
         ),
         fixed_task=GATEKEEPER_TASK,
     )
-    get_screening_batches = make_get_screening_batches_tool(batch_size=batch_size)
-
-    screening_tools = [
-        get_screening_batches,
-        append_screening_batch,
-        validate_screening_artifacts,
-        get_screening_response_json,
-        format_screening_progress_summary,
-    ]
+    # Bind output_dir so the LLM cannot mistype the evidence path.
+    screening_tools = make_screening_tools(
+        output_dir=str(output_dir),
+        batch_size=batch_size,
+    )
 
     if mode == "screening-only":
         resolved_max_steps = max_steps if max_steps is not None else 6

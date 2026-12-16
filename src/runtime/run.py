@@ -40,11 +40,11 @@ Selection criteria:
 Output directory: {run_dir}
 Expected study decisions: {n_studies}
 
-Use get_screening_batches(output_dir), call gatekeeper once per batch \
-with additional_args['screening_payload'], append_screening_batch after \
-each batch, then validate_screening_artifacts(output_dir), then return \
-format_screening_progress_summary(review_title, output_dir) \
-as final_answer.
+Use get_screening_batches(), call gatekeeper once per batch with \
+additional_args['screening_payload'], append_screening_batch after each \
+batch (do not pass output_dir — it is bound to this run), then \
+validate_screening_artifacts(), then return \
+format_screening_progress_summary(review_title=...) as final_answer.
 """
 
 FULL_PIPELINE_TASK = """\
