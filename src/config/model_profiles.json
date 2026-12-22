@@ -80,6 +80,117 @@
       }
     },
     {
+      "key": "openai_gpt5-minimal",
+      "description": "OpenAI GPT5 (reasoning effort minimal, seed 42, no temperature)",
+      "display_name": "openai-gpt-5-minimal",
+      "backend": "openai",
+      "model_id": "openai/gpt-5",
+      "requires_api_key": true,
+      "api_base": "https://openrouter.ai/api/v1",
+      "api_key_env_vars": [
+        "MENTOR_API_KEY"
+      ],
+      "request_kwargs": {
+        "seed": 42,
+        "extra_headers": {
+          "X-OpenRouter-Metadata": "enabled"
+        },
+        "extra_body": {
+          "plugins": [
+            {
+              "id": "context-compression",
+              "enabled": false
+            }
+          ],
+          "provider": {
+            "order": [
+              "azure"
+            ],
+            "allow_fallbacks": false,
+            "require_parameters": true
+          },
+          "reasoning": {
+            "enabled": true,
+            "effort": "minimal"
+          }
+        }
+      }
+    },
+    {
+      "key": "openai_gpt5-medium",
+      "description": "OpenAI GPT5 (reasoning effort medium, seed 42, no temperature)",
+      "display_name": "openai-gpt-5-medium",
+      "backend": "openai",
+      "model_id": "openai/gpt-5",
+      "requires_api_key": true,
+      "api_base": "https://openrouter.ai/api/v1",
+      "api_key_env_vars": [
+        "MENTOR_API_KEY"
+      ],
+      "request_kwargs": {
+        "seed": 42,
+        "extra_headers": {
+          "X-OpenRouter-Metadata": "enabled"
+        },
+        "extra_body": {
+          "plugins": [
+            {
+              "id": "context-compression",
+              "enabled": false
+            }
+          ],
+          "provider": {
+            "order": [
+              "azure"
+            ],
+            "allow_fallbacks": false,
+            "require_parameters": true
+          },
+          "reasoning": {
+            "enabled": true,
+            "effort": "medium"
+          }
+        }
+      }
+    },
+    {
+      "key": "mistral_5_flash-zdr",
+      "description": "Mistral 5 Flash (ZDR, reasoning effort high, seed 42, no temperature)",
+      "display_name": "mistral-5-flash-zdr",
+      "backend": "openai",
+      "model_id": "mistralai/mistral-5-flash",
+      "requires_api_key": true,
+      "api_base": "https://openrouter.ai/api/v1",
+      "api_key_env_vars": [
+        "MENTOR_API_KEY"
+      ],
+      "request_kwargs": {
+        "seed": 42,
+        "extra_headers": {
+          "X-OpenRouter-Metadata": "enabled"
+        },
+        "extra_body": {
+          "plugins": [
+            {
+              "id": "context-compression",
+              "enabled": false
+            }
+          ],
+          "provider": {
+            "order": [
+              "mistral/zdr"
+            ],
+            "allow_fallbacks": false,
+            "require_parameters": true
+          },
+          "reasoning": {
+            "enabled": true,
+            "effort": "high"
+          }
+        }
+      }
+    },
+    {
       "key": "deepseek_v4_pro",
       "description": "DeepSeek V4 Pro",
       "display_name": "deepseek-v4-pro",
@@ -447,6 +558,20 @@
       }
     },
     {
+      "key": "openai_gpt5-minimal",
+      "description": "All roles use model 'openai_gpt5-minimal'.",
+      "agents": {
+        "shared": "openai_gpt5-minimal"
+      }
+    },
+    {
+      "key": "openai_gpt5-medium",
+      "description": "All roles use model 'openai_gpt5-medium'.",
+      "agents": {
+        "shared": "openai_gpt5-medium"
+      }
+    },
+    {
       "key": "deepseek_v4_pro",
       "description": "All roles use model 'deepseek_v4_pro'.",
       "agents": {
@@ -486,6 +611,13 @@
       "description": "All roles use model 'mistral_medium_3.5'.",
       "agents": {
         "shared": "mistral_medium_3.5"
+      }
+    },
+    {
+      "key": "mistral_5_flash-zdr",
+      "description": "All roles use model 'mistral_5_flash-zdr'.",
+      "agents": {
+        "shared": "mistral_5_flash-zdr"
       }
     },
     {
