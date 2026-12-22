@@ -1,8 +1,10 @@
 """
-Prompt-formatting and decision tools for Gatekeeper screening.
+Prompt formatting and decision helpers for Gatekeeper screening.
 
-These tools do not call an LLM themselves; they format the payload and
-apply deterministic final-decision rules from per-criterion labels.
+The gatekeeper wrapper uses ``format_screening_tasks`` to format the
+payload. ``get_final_decision`` is the Gatekeeper agent tool. These
+helpers do not call an LLM; they format the payload and apply
+deterministic final-decision rules from per-criterion labels.
 """
 
 from __future__ import annotations
@@ -151,7 +153,6 @@ def _parse_screening_payload(candidates_json: Any) -> dict[str, Any]:
     )
 
 
-@tool
 def format_screening_tasks(candidates_json: Any) -> str:
     """
     Format the screening payload for Gatekeeper criterion assessment.
