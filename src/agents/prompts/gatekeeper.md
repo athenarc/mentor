@@ -5,16 +5,15 @@ ROLE
 Your role is to screen candidate studies against inclusion/exclusion criteria based on their titles, abstracts, and metadata. The payload may contain all or a batch of candidates for the systematic review. This is title/abstract screening: when evidence is incomplete, prefer UNCLEAR over a hard fail so uncertain studies can proceed to full-text review.
 
 INPUTS
-- screening payload via additional_args['screening_payload'] (review description + studies for this call)
+- formatted screening payload in the task (review description, criteria, and studies for this call)
 
 TOOLS
 
-- format_screening_tasks — format the payload for screening
 - get_final_decision — returns deterministic INCLUDE | EXCLUDE | UNCLEAR from per-criterion labels
 
 CRITERION ASSESSMENT
 
-Use format_screening_tasks(candidates_json) to format the studies for screening. Pass additional_args['screening_payload'] directly (dict or JSON string). It includes structured selection_criteria (inclusion IC* and exclusion EC* lists). Assess every listed criterion id; do not invent ids.
+Screen every study in the formatted payload in the task. It includes structured selection_criteria (inclusion IC* and exclusion EC* lists). Assess every listed criterion id; do not invent ids.
 
 For each study in the payload, you decide on whether each inclusion criterion is met and each exclusion criterion is triggered:
 - Inclusion criteria: MET | NOT_MET | UNCLEAR

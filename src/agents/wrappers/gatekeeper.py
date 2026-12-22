@@ -2,8 +2,9 @@
 Strict call wrapper for Gatekeeper managed-agent invocations.
 
 Keeps gatekeeper as a callable agent, but enforces:
-- a fixed short task template (no study JSON in task=)
-- study/batch payload only via additional_args['screening_payload']
+- orchestrator payload only via additional_args['screening_payload']
+- one formatted screening payload in the agent task
+- no screening_payload forwarded to the agent run
 - strict final-answer schema validation against the delegated studies
 - hard fail on classified provider errors (e.g. ContextOverflowError)
 """
@@ -15,18 +16,23 @@ import json
 from typing import Any
 
 from mentor.errors import ContextOverflowError, classify_error
+from mentor.tools.screening_tools import format_screening_tasks
 from mentor.tools.validation import validate_gatekeeper_answer
 
 
 # Payload contract for screening (full, batch, or single-study payloads).
 GATEKEEPER_PAYLOAD_KEY = "screening_payload"
 
-# Fixed short task — no study payloads. The same task works for any batch size.
+# Placeholder replaced with the formatted screening payload for this batch.
+GATEKEEPER_PAYLOAD_PLACEHOLDER = "{formatted_payload}"
+
+# Fixed short task. The wrapper replaces the placeholder with the formatted payload.
 GATEKEEPER_TASK = (
-    f"Title/abstract screen the studies in additional_args['{GATEKEEPER_PAYLOAD_KEY}'] "
+    "Title/abstract screen the studies in this formatted payload "
     "against that payload's review protocol. Assess each criterion, call "
     "get_final_decision, and return INCLUDE/EXCLUDE/UNCLEAR JSON per study, "
-    "preserving original study_index values."
+    "preserving original study_index values.\n"
+    f"{GATEKEEPER_PAYLOAD_PLACEHOLDER}"
 )
 
 
@@ -96,6 +102,15 @@ def _delegated_studies(payload: Any) -> list[dict[str, Any]]:
             "non-empty studies list."
         )
     return studies
+
+
+def _render_gatekeeper_task(fixed_task: str, formatted_payload: str) -> str:
+    if GATEKEEPER_PAYLOAD_PLACEHOLDER not in fixed_task:
+        raise ValueError(
+            "gatekeeper fixed_task must include "
+            f"{GATEKEEPER_PAYLOAD_PLACEHOLDER}."
+        )
+    return fixed_task.replace(GATEKEEPER_PAYLOAD_PLACEHOLDER, formatted_payload)
 
 
 def _validate_additional_args(additional_args: dict | None) -> dict:
@@ -173,6 +188,11 @@ class _StrictGatekeeperWrapper:
     """
 
     def __init__(self, agent: Any, *, fixed_task: str) -> None:
+        if GATEKEEPER_PAYLOAD_PLACEHOLDER not in fixed_task:
+            raise ValueError(
+                "gatekeeper fixed_task must include "
+                f"{GATEKEEPER_PAYLOAD_PLACEHOLDER}."
+            )
         self._agent = agent
         self._fixed_task = fixed_task
 
@@ -184,13 +204,20 @@ class _StrictGatekeeperWrapper:
     ) -> Any:
         _ = task
         validated_args = _validate_additional_args(additional_args)
-        studies = _delegated_studies(validated_args[GATEKEEPER_PAYLOAD_KEY])
+        payload = _parse_payload(validated_args[GATEKEEPER_PAYLOAD_KEY])
+        studies = _delegated_studies(payload)
+        formatted_task = _render_gatekeeper_task(
+            self._fixed_task,
+            format_screening_tasks(payload),
+        )
         try:
             # Call run() directly so we validate the raw final answer (not the
             # managed-agent report wrapper) before returning to the Orchestrator.
+            # Do not forward screening_payload: smolagents would dump that JSON
+            # into the task beside the formatted payload.
             result = self._agent.run(
-                self._fixed_task,
-                additional_args=validated_args,
+                formatted_task,
+                additional_args=None,
                 reset=kwargs.get("reset", True),
                 stream=kwargs.get("stream", False),
                 max_steps=kwargs.get("max_steps"),
@@ -221,8 +248,9 @@ def wrap_gatekeeper(
     fixed_task: str = GATEKEEPER_TASK,
 ) -> Any:
     """
-    Wrap a gatekeeper CodeAgent so managed calls use a fixed short task and
-    require study payload only in ``additional_args['screening_payload']``.
+    Wrap a gatekeeper CodeAgent so managed calls keep the orchestrator payload
+    in ``additional_args['screening_payload']``, format that payload once, and
+    replace ``{formatted_payload}`` in the fixed task with the formatted payload.
 
     Each call validates the final answer against the delegated studies in the
     payload (schema, indices, titles, counts; rejects duplicate JSON keys and
