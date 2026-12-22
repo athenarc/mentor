@@ -47,6 +47,11 @@ def test_gatekeeper_prompt_is_batch_agnostic() -> None:
     assert "Absence of mention is not evidence" in text
     assert "Treat UNCLEAR on a criterion as a last resort" not in text
     assert "Do not speculate beyond the text" in text
+    assert "design not specified ≠ NOT_MET" in text
+    assert "Conjunctive (AND) criteria" in text
+    assert "Disjunctive (OR / pathway) criteria" in text
+    assert "always consult `publication_types` and MeSH" in text
+    assert "must not appear in NOT_MET or TRIGGERED rationales" in text
 
 
 def test_orchestrator_uses_managed_gatekeeper_batches() -> None:
