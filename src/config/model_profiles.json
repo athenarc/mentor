@@ -154,6 +154,42 @@
       }
     },
     {
+      "key": "openai_gpt6-luna-medium",
+      "description": "OpenAI GPT-6 Luna (reasoning effort medium, seed 42, no temperature)",
+      "display_name": "openai-gpt-6-luna-medium",
+      "backend": "openai",
+      "model_id": "openai/gpt-6-luna",
+      "requires_api_key": true,
+      "api_base": "https://openrouter.ai/api/v1",
+      "api_key_env_vars": [
+        "MENTOR_API_KEY"
+      ],
+      "request_kwargs": {
+        "seed": 42,
+        "extra_headers": {
+          "X-OpenRouter-Metadata": "enabled"
+        },
+        "extra_body": {
+          "plugins": [
+            {
+              "id": "context-compression",
+              "enabled": false
+            }
+          ],
+          "provider": {
+            "order": [
+              "openai"
+            ],
+            "allow_fallbacks": false
+          },
+          "reasoning": {
+            "enabled": true,
+            "effort": "medium"
+          }
+        }
+      }
+    },
+    {
       "key": "mistral_5_flash-zdr",
       "description": "Mistral 5 Flash (ZDR, reasoning effort high, seed 42, no temperature)",
       "display_name": "mistral-5-flash-zdr",
@@ -569,6 +605,13 @@
       "description": "All roles use model 'openai_gpt5-medium'.",
       "agents": {
         "shared": "openai_gpt5-medium"
+      }
+    },
+    {
+      "key": "openai_gpt6-luna-medium",
+      "description": "All roles use model 'openai_gpt6-luna-medium'.",
+      "agents": {
+        "shared": "openai_gpt6-luna-medium"
       }
     },
     {
