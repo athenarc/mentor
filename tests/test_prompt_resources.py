@@ -38,10 +38,12 @@ def test_production_prompts_load(name: str) -> None:
 
 def test_gatekeeper_prompt_is_batch_agnostic() -> None:
     text = load_prod_prompt("gatekeeper")
-    assert "additional_args['screening_payload']" in text
+    assert "formatted screening payload" in text
     assert "study_index" in text
     assert "get_final_decision" in text
-    assert "format_screening_tasks" in text
+    assert "format_screening_tasks" not in text
+    assert "additional_args['screening_payload']" not in text
+    assert "checklist" not in text
     assert "final_answer(json.dumps(" in text
     assert "Include every study in the batch exactly once" in text
     assert "Absence of mention is not evidence" in text

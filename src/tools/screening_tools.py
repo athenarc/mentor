@@ -1,8 +1,10 @@
 """
-Prompt-formatting and decision tools for Gatekeeper screening.
+Prompt formatting and decision helpers for Gatekeeper screening.
 
-These tools do not call an LLM themselves; they format the payload and
-apply deterministic final-decision rules from per-criterion labels.
+The gatekeeper wrapper uses ``format_screening_tasks`` to format the
+payload. ``get_final_decision`` is the Gatekeeper agent tool. These
+helpers do not call an LLM; they format the payload and apply
+deterministic final-decision rules from per-criterion labels.
 """
 
 from __future__ import annotations
@@ -151,21 +153,21 @@ def _parse_screening_payload(candidates_json: Any) -> dict[str, Any]:
     )
 
 
-@tool
 def format_screening_tasks(candidates_json: Any) -> str:
     """
     Format the screening payload for Gatekeeper criterion assessment.
 
-    Returns a formatted list of studies with a per-criterion IC/EC checklist,
-    ready for the Gatekeeper agent to make decisions on each. Pass a single
-    study in ``studies`` for one-at-a-time screening. Any extra study fields
-    beyond title/abstract (e.g. journal, year) are included when present.
+    Returns a formatted list of studies with a per-criterion IC/EC checklist.
+    The gatekeeper wrapper calls this once per batch and puts the formatted
+    payload in the agent task. Pass a single study in ``studies`` for one-at-a-time
+    screening. Any extra study fields beyond title/abstract (e.g. journal,
+    year) are included when present.
 
     Args:
         candidates_json: Screening payload as a JSON string or dict. Must
             contain keys 'studies' (list), 'title', and structured
             'selection_criteria' (inclusion/exclusion lists). Passing the
-            ``additional_args['screening_payload']`` dict directly is OK.
+            orchestrator ``screening_payload`` dict directly is OK.
 
     Returns:
         A formatted string with all studies and criteria, requesting

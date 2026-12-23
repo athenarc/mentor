@@ -11,9 +11,11 @@ from smolagents import ActionStep
 
 from mentor.agents.wrappers import (
     GATEKEEPER_PAYLOAD_KEY,
+    GATEKEEPER_PAYLOAD_PLACEHOLDER,
     GATEKEEPER_TASK,
     wrap_gatekeeper,
 )
+from mentor.tools.screening_tools import format_screening_tasks
 from mentor.agents.wrappers.gatekeeper import _StrictGatekeeperWrapper
 from mentor.errors import (
     ContextOverflowError,
@@ -25,6 +27,12 @@ from mentor.errors import (
 )
 
 
+_SAMPLE_CRITERIA = {
+    "inclusion": [{"id": "IC1", "text": "Include RCTs"}],
+    "exclusion": [{"id": "EC1", "text": "Exclude reviews"}],
+}
+
+
 def _study_payload(**overrides):
     base = {
         "study_index": 1,
@@ -33,6 +41,14 @@ def _study_payload(**overrides):
     }
     base.update(overrides)
     return base
+
+
+def _batch_payload(studies=None):
+    return {
+        "title": "Example review",
+        "selection_criteria": _SAMPLE_CRITERIA,
+        "studies": list(studies) if studies is not None else [_study_payload()],
+    }
 
 
 def _criteria_for(decision: str) -> list[dict]:
@@ -151,8 +167,9 @@ class ContextOverflowClassificationTests(unittest.TestCase):
 
 
 class GatekeeperWrapperTests(unittest.TestCase):
-    def test_forces_fixed_task_and_keeps_payload_in_additional_args(self):
+    def test_formats_payload_into_task_and_omits_json_from_agent(self):
         calls = []
+        payload = _batch_payload()
 
         class FakeAgent:
             name = "gatekeeper"
@@ -163,14 +180,12 @@ class GatekeeperWrapperTests(unittest.TestCase):
                     "additional_args": additional_args,
                     "kwargs": kwargs,
                 })
-                studies = additional_args[GATEKEEPER_PAYLOAD_KEY]["studies"]
-                return _valid_gatekeeper_answer(studies)
+                return _valid_gatekeeper_answer(payload["studies"])
 
         wrapped = wrap_gatekeeper(
             FakeAgent(),
             fixed_task=GATEKEEPER_TASK,
         )
-        payload = {"studies": [_study_payload()]}
         result = wrapped(
             "LLM wrote a huge task with study JSON here",
             additional_args={GATEKEEPER_PAYLOAD_KEY: payload},
@@ -178,12 +193,67 @@ class GatekeeperWrapperTests(unittest.TestCase):
 
         self.assertEqual(json.loads(result)["n_total"], 1)
         self.assertEqual(len(calls), 1)
-        self.assertEqual(calls[0]["task"], GATEKEEPER_TASK)
         self.assertEqual(
-            calls[0]["additional_args"][GATEKEEPER_PAYLOAD_KEY],
-            payload,
+            calls[0]["task"],
+            GATEKEEPER_TASK.replace(
+                GATEKEEPER_PAYLOAD_PLACEHOLDER,
+                format_screening_tasks(payload),
+            ),
         )
+        self.assertNotIn(GATEKEEPER_PAYLOAD_PLACEHOLDER, calls[0]["task"])
+        self.assertIn("=== SCREENING TASK ===", calls[0]["task"])
+        self.assertIn("Title: Example title", calls[0]["task"])
+        self.assertIn("- IC1: Include RCTs", calls[0]["task"])
+        self.assertIsNone(calls[0]["additional_args"])
         self.assertNotIn("study JSON", calls[0]["task"])
+        self.assertNotIn("screening_payload", calls[0]["task"])
+
+    def test_rejects_fixed_task_without_payload_placeholder(self):
+        class FakeAgent:
+            name = "gatekeeper"
+
+        with self.assertRaises(ValueError):
+            wrap_gatekeeper(
+                FakeAgent(),
+                fixed_task="Title/abstract screen these studies.",
+            )
+
+    def test_formatted_task_includes_every_study_beyond_print_limit(self):
+        studies = [
+            _study_payload(
+                study_index=index,
+                title=f"Study title {index}",
+                abstract=("screening abstract text " * 40) + f" marker-{index}",
+            )
+            for index in range(1, 81)
+        ]
+        payload = _batch_payload(studies)
+        formatted = format_screening_tasks(payload)
+        self.assertGreater(len(formatted), 50_000)
+
+        calls = []
+
+        class FakeAgent:
+            name = "gatekeeper"
+
+            def run(self, task="", additional_args=None, **kwargs):
+                calls.append(task)
+                return _valid_gatekeeper_answer(payload["studies"])
+
+        wrapped = wrap_gatekeeper(FakeAgent(), fixed_task=GATEKEEPER_TASK)
+        wrapped(
+            "ignored",
+            additional_args={GATEKEEPER_PAYLOAD_KEY: payload},
+        )
+
+        self.assertEqual(len(calls), 1)
+        task = calls[0]
+        self.assertGreater(len(task), 50_000)
+        self.assertNotIn("This content has been truncated", task)
+        for study in studies:
+            self.assertIn(f"--- Study {study['study_index']} ---", task)
+            self.assertIn(f"Title: {study['title']}", task)
+            self.assertIn(f"marker-{study['study_index']}", task)
 
     def test_rejects_missing_additional_args(self):
         calls = []
@@ -262,39 +332,41 @@ class GatekeeperWrapperTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             wrapped(
                 "ignored",
-                additional_args={GATEKEEPER_PAYLOAD_KEY: {"studies": [_study_payload()]}},
+                additional_args={GATEKEEPER_PAYLOAD_KEY: _batch_payload()},
             )
 
     def test_accepts_python_dict_final_answer(self):
+        payload = _batch_payload()
+
         class FakeAgent:
             name = "gatekeeper"
 
             def run(self, task="", additional_args=None, **kwargs):
-                studies = additional_args[GATEKEEPER_PAYLOAD_KEY]["studies"]
-                return _valid_gatekeeper_payload(studies)
+                return _valid_gatekeeper_payload(payload["studies"])
 
         wrapped = wrap_gatekeeper(FakeAgent(), fixed_task=GATEKEEPER_TASK)
         result = wrapped(
             "ignored",
-            additional_args={GATEKEEPER_PAYLOAD_KEY: {"studies": [_study_payload()]}},
+            additional_args={GATEKEEPER_PAYLOAD_KEY: payload},
         )
         self.assertIsInstance(result, str)
         self.assertEqual(json.loads(result)["n_total"], 1)
         self.assertEqual(json.loads(result)["study_decisions"][0]["decision"], "INCLUDE")
 
     def test_accepts_python_repr_final_answer_string(self):
+        payload = _batch_payload()
+
         class FakeAgent:
             name = "gatekeeper"
 
             def run(self, task="", additional_args=None, **kwargs):
-                studies = additional_args[GATEKEEPER_PAYLOAD_KEY]["studies"]
                 # Simulate str(dict) from final_answer({...}).
-                return str(_valid_gatekeeper_payload(studies))
+                return str(_valid_gatekeeper_payload(payload["studies"]))
 
         wrapped = wrap_gatekeeper(FakeAgent(), fixed_task=GATEKEEPER_TASK)
         result = wrapped(
             "ignored",
-            additional_args={GATEKEEPER_PAYLOAD_KEY: {"studies": [_study_payload()]}},
+            additional_args={GATEKEEPER_PAYLOAD_KEY: payload},
         )
         self.assertIsInstance(result, str)
         parsed = json.loads(result)
@@ -326,7 +398,7 @@ class GatekeeperWrapperTests(unittest.TestCase):
             wrapped(
                 "ignored",
                 additional_args={
-                    GATEKEEPER_PAYLOAD_KEY: {"studies": [_study_payload()]},
+                    GATEKEEPER_PAYLOAD_KEY: _batch_payload(),
                 },
             )
 
