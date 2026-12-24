@@ -54,6 +54,10 @@ def test_gatekeeper_prompt_is_batch_agnostic() -> None:
     assert "Disjunctive (OR / pathway) criteria" in text
     assert "always consult `publication_types` and MeSH" in text
     assert "must not appear in NOT_MET or TRIGGERED rationales" in text
+    assert "Missing or unusable abstract" in text
+    assert "only a placeholder rather than study text" in text
+    assert "PUBMED 12345678" in text
+    assert "A missing abstract is not itself grounds for exclusion" in text
 
 
 def test_orchestrator_uses_managed_gatekeeper_batches() -> None:

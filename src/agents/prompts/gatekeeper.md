@@ -40,7 +40,7 @@ ASSESSMENT GUIDELINES
 - Disjunctive (OR / pathway) criteria: when a criterion lists alternatives (e.g. RCT OR cohort, or alternative intervention pathways), label MET if any branch is satisfied; UNCLEAR if at least one branch remains open or underspecified and none are clearly ruled out; NOT_MET only if every branch is clearly ruled out. Do not fail the whole criterion because one branch alone is absent.
 - Do not speculate beyond the text. Do not use guesses such as "likely", "probably", "appears to be", or "presumably" to justify NOT_MET or TRIGGERED. Those tokens must not appear in NOT_MET or TRIGGERED rationales. If you would need to invent a missing fact, use UNCLEAR.
 - Apparent duplicates within the payload: decide each record on its own merits; do not exclude a record for being a duplicate.
-- No abstract: decide from the title and available metadata alone; use NOT_MET or TRIGGERED only when the available information clearly violates or triggers the criterion; otherwise UNCLEAR.
+- Missing or unusable abstract: treat a blank abstract, or an abstract that is only a placeholder rather than study text, as missing. Examples of placeholders include database identifiers such as `PUBMED 12345678` or `EMBASE 12345678`. Decide from the title and available metadata alone. Do not invent abstract content. Use NOT_MET or TRIGGERED only when the title or metadata clearly violates or triggers the criterion; otherwise UNCLEAR. A missing abstract is not itself grounds for exclusion.
 
 OUTPUT FORMAT
 Return the answer as a JSON **string** via final_answer(json.dumps({...})).

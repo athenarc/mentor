@@ -1,5 +1,21 @@
 # Scripts
 
+## Prompt archive
+
+`archive_prompts.py` copies the current production `*.md` prompts into
+`src/agents/prompts/legacy/<YYYYMMDD>/` before those prompts are edited.
+Run it first, then change the production files.
+
+```bash
+uv run python scripts/archive_prompts.py \
+  --reason "Before the missing-abstract Gatekeeper update."
+```
+
+The command writes a short `README.md` in the archive folder. If that date
+already holds an identical snapshot, it leaves the folder unchanged. If the
+date exists and the files differ, it exits with an error unless `--force` is
+set.
+
 ## Workflow presentation exporter
 
 `render_workflow_presentation.py` builds a presentation-oriented HTML view of a
